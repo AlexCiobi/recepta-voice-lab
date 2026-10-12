@@ -1,0 +1,18 @@
+[   1.18] microfon: MacBook Air Microphone; liniște 5, prag 120
+[   1.18] aștept salutul lor (sună acum și pune pe difuzor)
+[  90.86] salut: 85.08s - 89.36s
+[  94.28] întrebarea 1 gata la 93.64s: Bună ziua. Care e programul dumneavoastră?
+[ 109.82]   primul sunet 96.42s, pauză 2780 ms, vorbesc până la 109.78s; bucăți (s după întrebare): 2.78-16.16
+[ 111.88] întrebarea 2 gata la 111.00s: Și ce prețuri aveți?
+[ 127.32]   primul sunet 111.22s, pauză 220 ms, vorbesc până la 127.16s; bucăți (s după întrebare): 0.22-0.34, 2.04-16.18
+[ 130.04] întrebarea 3 gata la 129.36s: Aveți loc liber mâine după-amiază?
+[ 139.94]   primul sunet 132.54s, pauză 3180 ms, vorbesc până la 137.42s; bucăți (s după întrebare): 3.18-8.08
+[ 143.74] întrebarea 4 gata la 143.04s: Mulțumesc, mă mai gândesc și revin. La revedere.
+[ 150.38]   primul sunet 144.82s, pauză 1780 ms, vorbesc până la 148.88s; bucăți (s după întrebare): 1.78-5.86
+
+REZULTAT concurent
+   2780 ms  Bună ziua. Care e programul dumneavoastră?
+    220 ms  Și ce prețuri aveți?
+   3180 ms  Aveți loc liber mâine după-amiază?
+   1780 ms  Mulțumesc, mă mai gândesc și revin. La revedere.
+înregistrare: /private/tmp/claude-501/-Users-ciobanualexandru/871a41ba-b9c8-4a84-8935-619c0a3be4ca/scratchpad/speaker/concurent.wav
