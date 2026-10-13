@@ -165,6 +165,26 @@ async def main(label: str, number: str | None) -> None:
             await asyncio.sleep(0.005)
         sent_end[i] = time.monotonic() - t0
         print(f"[{sent_end[i]:6.2f}]   sent", flush=True)
+        if os.environ.get("COUGH") and i == 1:
+            # Two cough-like bursts while she answers: noise, no words.
+            import random
+            while i not in first_after:
+                await asyncio.sleep(0.02)
+            await asyncio.sleep(0.8)
+            for burst in range(2):
+                for _ in range(int(0.35 * RATE / FRAME)):
+                    frame = array.array("h", [int(random.gauss(0, 5000)) for _ in range(FRAME)]).tobytes()
+                    outgoing.put_nowait(frame)
+                await asyncio.sleep(0.9)
+            print(f"[{time.monotonic() - t0:6.2f}]   coughed twice while she spoke", flush=True)
+        if os.environ.get("STOP_RAW") and i == 1:
+            while i not in first_after:
+                await asyncio.sleep(0.02)
+            await asyncio.sleep(1.0)
+            stop = open(os.environ["STOP_RAW"], "rb").read()
+            for off in range(0, len(stop), FRAME_BYTES):
+                outgoing.put_nowait(stop[off:off + FRAME_BYTES].ljust(FRAME_BYTES, b"\0"))
+            print(f"[{time.monotonic() - t0:6.2f}]   said 'Stați puțin, vă rog' while she spoke", flush=True)
         await quiet_after_speech(float(os.environ.get("QUIET", "2.2")) if i < len(utterances) - 1 else 1.2, 20)
         fs = first_after.get(i)
         print(f"[{time.monotonic() - t0:6.2f}]   answer started {('%.2fs after' % (fs - sent_end[i])) if fs else 'NEVER'}", flush=True)
