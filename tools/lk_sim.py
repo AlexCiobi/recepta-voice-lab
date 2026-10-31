@@ -46,6 +46,10 @@ TEXTS = [
     "Aveți loc liber mâine după-amiază?",
     "Mulțumesc, mă mai gândesc și revin. La revedere.",
 ]
+# SIM_QUESTIONS=b50,b51,b52,b53 SIM_TEXTS="…|…": another scripted caller (a booking with a name).
+if os.environ.get("SIM_QUESTIONS"):
+    QUESTIONS = os.environ["SIM_QUESTIONS"].split(",")
+    TEXTS = os.environ.get("SIM_TEXTS", "").split("|") if os.environ.get("SIM_TEXTS") else QUESTIONS
 
 
 def rms(b: bytes | memoryview) -> float:
@@ -128,13 +132,27 @@ async def main(label: str, number: str | None) -> None:
     silence = b"\x00" * FRAME_BYTES
     outgoing: asyncio.Queue[bytes] = asyncio.Queue()
 
+    # NOISE_BED=<raw> NOISE_GAIN=0.2: that sound looped under everything, the
+    # whole call (a room with people talking, as at his 23 Oct demo).
+    bed, bed_at = None, 0
+    if os.environ.get("NOISE_BED"):
+        g = float(os.environ.get("NOISE_GAIN", "0.2"))
+        bed = array.array("h", [int(x * g) for x in array.array("h", open(os.environ["NOISE_BED"], "rb").read())])
+
     async def sender() -> None:
+        nonlocal bed_at
         nxt = time.monotonic()
         while True:
             try:
                 chunk = outgoing.get_nowait()
             except asyncio.QueueEmpty:
                 chunk = silence
+            if bed is not None:
+                pcm = array.array("h", chunk)
+                for k in range(len(pcm)):
+                    pcm[k] = max(-32768, min(32767, pcm[k] + bed[(bed_at + k) % len(bed)]))
+                bed_at = (bed_at + len(pcm)) % len(bed)
+                chunk = pcm.tobytes()
             await source.capture_frame(rtc.AudioFrame(chunk, RATE, 1, FRAME))
             caller_track.extend(chunk)
             nxt += FRAME / RATE
@@ -185,7 +203,26 @@ async def main(label: str, number: str | None) -> None:
             for off in range(0, len(stop), FRAME_BYTES):
                 outgoing.put_nowait(stop[off:off + FRAME_BYTES].ljust(FRAME_BYTES, b"\0"))
             print(f"[{time.monotonic() - t0:6.2f}]   said 'Stați puțin, vă rog' while she spoke", flush=True)
+        if os.environ.get("BG_RAW") and i == 1:
+            # Someone near the caller talking, quieter than the caller: once
+            # while she answers, once while the line is quiet.
+            gain = float(os.environ.get("BG_GAIN", "0.25"))
+            bg = array.array("h", open(os.environ["BG_RAW"], "rb").read())
+            bg = array.array("h", [max(-32768, min(32767, int(x * gain))) for x in bg]).tobytes()
+            while i not in first_after:
+                await asyncio.sleep(0.02)
+            await asyncio.sleep(1.0)
+            for off in range(0, len(bg), FRAME_BYTES):
+                outgoing.put_nowait(bg[off:off + FRAME_BYTES].ljust(FRAME_BYTES, b"\0"))
+            print(f"[{time.monotonic() - t0:6.2f}]   background voice while she spoke (gain {gain})", flush=True)
         await quiet_after_speech(float(os.environ.get("QUIET", "2.2")) if i < len(utterances) - 1 else 1.2, 20)
+        if os.environ.get("BG_RAW") and i == 1:
+            for off in range(0, len(bg), FRAME_BYTES):
+                outgoing.put_nowait(bg[off:off + FRAME_BYTES].ljust(FRAME_BYTES, b"\0"))
+            while not outgoing.empty():
+                await asyncio.sleep(0.005)
+            print(f"[{time.monotonic() - t0:6.2f}]   background voice on a quiet line", flush=True)
+            await asyncio.sleep(4.0)
         fs = first_after.get(i)
         print(f"[{time.monotonic() - t0:6.2f}]   answer started {('%.2fs after' % (fs - sent_end[i])) if fs else 'NEVER'}", flush=True)
     await asyncio.sleep(2.0)
